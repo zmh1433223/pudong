@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>期末冲刺排程</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+--bg:#0e1116;--card:#171c24;--card2:#1e242e;--line:#2a3240;
+--txt:#e8edf5;--dim:#8b98ab;--acc:#4d9fff;--ok:#3ddc97;--warn:#ffb454;--bad:#ff6b6b;
+}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+font-family:-apple-system,"PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+font-size:15px;line-height:1.55}
+body{padding-bottom:76px}
+header{padding:18px 16px 10px}
+h1{margin:0;font-size:19px;letter-spacing:.5px}
+.sub{color:var(--dim);font-size:12.5px;margin-top:4px}
+.wrap{padding:0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font-size:14.5px;color:var(--txt);font-weight:600}
+.exam{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.exam:last-child{border-bottom:0}
+.exam b{font-weight:600;font-size:14px}
+.exam .d{color:var(--dim);font-size:12px;margin-top:2px}
+.cd{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap;align-self:center}
+.cd.hot{color:var(--bad)}
+.cd.soon{color:var(--warn)}
+.cd.ok{color:var(--ok)}
+.task{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid var(--line)}
+.task:last-child{border-bottom:0}
+.chk{width:23px;height:23px;min-width:23px;border-radius:7px;border:1.6px solid #3a4658;
+margin-top:1px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:14px}
+.chk.on{background:var(--ok);border-color:var(--ok);color:#08210f}
+.task .t1{font-size:14px}
+.task .t2{font-size:12px;color:var(--dim);margin-top:2px}
+.task.done .t1{color:var(--dim);text-decoration:line-through}
+.bar{height:7px;background:#232a36;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:linear-gradient(90deg,#3b82f6,#3ddc97)}
+.row{display:flex;justify-content:space-between;font-size:12.5px;color:var(--dim);margin:8px 0 4px}
+.big{display:flex;gap:10px}
+.metric{flex:1;background:var(--card2);border-radius:11px;padding:10px}
+.metric .n{font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+.metric .l{font-size:11.5px;color:var(--dim);margin-top:1px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:#12161d;
+border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;background:none;border:0;color:var(--dim);padding:11px 0 9px;font-size:12px;cursor:pointer}
+nav button.on{color:var(--acc)}
+nav button .i{display:block;font-size:17px;margin-bottom:1px}
+.hide{display:none}
+.tl{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;-webkit-overflow-scrolling:touch}
+.day{min-width:64px;background:var(--card2);border-radius:10px;padding:8px 6px;text-align:center;border:1px solid transparent}
+.day.on{border-color:var(--acc)}
+.day .w{font-size:11px;color:var(--dim)}
+.day .d{font-size:15px;font-weight:700}
+.day .c{font-size:10.5px;color:var(--warn);margin-top:2px;min-height:14px}
+.day.today .d{color:var(--acc)}
+.slot{display:flex;gap:9px;padding:6px 0;font-size:13px}
+.slot .tm{color:var(--dim);min-width:82px;font-variant-numeric:tabular-nums}
+.slot.cls .nm{color:var(--acc)}
+.muted{color:var(--dim);font-size:12.5px}
+input,select{background:var(--card2);border:1px solid var(--line);color:var(--txt);
+border-radius:9px;padding:8px 10px;font-size:14px;width:100%;font-family:inherit}
+label{display:block;font-size:12.5px;color:var(--dim);margin:10px 0 4px}
+.btn{display:inline-block;background:var(--acc);color:#06121f;border:0;border-radius:10px;
+padding:10px 16px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit}
+.btn.ghost{background:var(--card2);color:var(--txt);border:1px solid var(--line)}
+.pill{display:inline-block;padding:2px 8px;border-radius:20px;font-size:11px;background:#232a36;color:var(--dim);margin-left:6px}
+.center{text-align:center}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>期末冲刺排程</h1>
+  <div class="sub" id="subtitle">加载中…</div>
+</header>
+
+<div class="wrap">
+
+<!-- 今天 -->
+<section id="v-today">
+  <div class="card">
+    <h2>最近的考试</h2>
+    <div id="exams"></div>
+  </div>
+
+  <div class="card">
+    <div class="row"><span>今日任务</span><span id="todayMeta">—</span></div>
+    <div class="bar"><i id="todayBar" style="width:0%"></i></div>
+    <div id="tasks"></div>
+  </div>
+
+  <div class="card">
+    <div class="big" id="stats"></div>
+  </div>
+
+  <div class="card">
+    <h2>专注时段</h2>
+    <div class="muted" id="lockHint">—</div>
+  </div>
+</section>
+
+<!-- 计划 -->
+<section id="v-plan" class="hide">
+  <div class="card">
+    <h2>接下来 14 天</h2>
+    <div class="tl" id="tl"></div>
+  </div>
+  <div class="card">
+    <h2 id="planTitle">选一天</h2>
+    <div id="planBody"></div>
+  </div>
+</section>
+
+<!-- 课表 -->
+<section id="v-table" class="hide">
+  <div class="card">
+    <h2>本周课表</h2>
+    <div id="timetable"></div>
+  </div>
+  <div class="card">
+    <div class="muted">课表按第 12 周（12.07–12.13）的截图录入；1 月 11 日起按无课处理。</div>
+  </div>
+</section>
+
+<!-- 设置 -->
+<section id="v-set" class="hide">
+  <div class="card">
+    <h2>每天安排</h2>
+    <label>起床时间</label><input id="setWake" type="time" value="07:30">
+    <label>睡觉时间</label><input id="setSleep" type="time" value="02:00">
+    <label>每天最多学习（分钟）</label><input id="setCap" type="number" value="240">
+    <label>锁机时段（系统自带锁机，写给自己看）</label><input id="setLock" value="19:00-22:00">
+    <div style="margin-top:14px"><button class="btn" onclick="saveSet()">保存</button></div>
+  </div>
+  <div class="card">
+    <h2>各科进度</h2>
+    <div id="prog"></div>
+  </div>
+  <div class="card">
+    <h2>数据</h2>
+    <div class="muted" style="margin-bottom:8px">换设备或清缓存前，把下面的内容复制保存。</div>
+    <button class="btn ghost" onclick="exportData()">导出</button>
+    <button class="btn ghost" onclick="importData()">导入</button>
+    <div style="margin-top:12px"><button class="btn ghost" onclick="resetAll()">清空进度</button></div>
+  </div>
+</section>
+
+</div>
+
+<nav>
+  <button class="on" data-v="today" onclick="tab('today')"><span class="i">✓</span>今天</button>
+  <button data-v="plan" onclick="tab('plan')"><span class="i">▤</span>计划</button>
+  <button data-v="table" onclick="tab('table')"><span class="i">▦</span>课表</button>
+  <button data-v="set" onclick="tab('set')"><span class="i">⚙</span>设置</button>
+</nav>
+
+<script>
+"use strict";
+/* ---------------- 数据 ---------------- */
+var EXAMS = [
+  {id:'hist', name:'中国近现代史纲要', date:'2027-01-17', time:'15:40', place:'教学楼5区5302'},
+  {id:'eng',  name:'大学英语 III',    date:'2027-01-18', time:'13:30', place:'教学楼6区6105'},
+  {id:'mil',  name:'军事理论与国家安全教育', date:'2027-01-19', time:'15:40', place:'教学楼6区6308'},
+  {id:'math', name:'高等数学 II1',     date:'2027-01-20', time:'13:30', place:'教学楼5区5506'},
+  {id:'chem', name:'无机及分析化学',    date:'2027-01-22', time:'10:10', place:'教学楼6区6214'},
+  {id:'zoo',  name:'普通动物学',        date:'2027-01-23', time:'10:10', place:'教学楼5区5302'}
+];
+
+var UNITS = {
+  math:['多元函数与偏导','全微分与方向导数','多元函数极值','二重积分','三重积分','曲线积分','曲面积分','格林/高斯/斯托克斯','无穷级数','常微分方程','空间解析几何','真题综合'],
+  chem:['误差与数据处理','原子结构','分子结构','s区与p区元素','d区与配位化合物','化学平衡','酸碱滴定','配位滴定','氧化还原滴定','沉淀滴定','分光光度法','分离与富集','综合真题'],
+  zoo: ['绪论·分类与组织结构','原生动物门','多细胞起源与胚胎发育','多孔动物门','腔肠动物门','扁形动物门','环节动物门','软体动物门','轮虫苔藓线虫等小门','节肢动物门','棘皮与半索动物门','幼虫与横向对比','脊索动物门·原索动物','圆口纲','鱼纲','两栖纲','爬行纲','鸟纲','哺乳纲','动物进化原理'],
+  eng: ['Unit 1 词汇','Unit 2 词汇','Unit 3 词汇','听力专项','阅读专项','翻译专项','写作模板','真题一套'],
+  hist:['第1章 进入近代','第2章 洋务运动','第3章 戊戌与辛亥','第4章 新文化运动','第5章 国民革命','第6章 土地革命','第7章 抗日战争','第8章 解放战争','第9章 社会主义改造','第10章 改革开放'],
+  mil: ['中国国防','军事思想','国际战略环境','军事高技术','信息化战争']
+};
+
+var TT = [
+  {d:1, s:'10:10', e:'11:00', n:'无机及分析化学', p:'3区3508'},
+  {d:1, s:'13:30', e:'15:20', n:'普通动物学', p:'5区5309'},
+  {d:1, s:'18:30', e:'20:20', n:'高等数学 II1', p:'6区6001'},
+  {d:2, s:'10:10', e:'11:00', n:'普通动物学', p:'5区5404'},
+  {d:2, s:'17:30', e:'18:20', n:'无机化学实验', p:'213/217'},
+  {d:3, s:'08:00', e:'09:50', n:'体育（柔道）', p:''},
+  {d:3, s:'10:10', e:'11:00', n:'无机及分析化学', p:'6区6001'},
+  {d:3, s:'13:30', e:'15:20', n:'海洋与传统文化', p:'6区6204'},
+  {d:3, s:'18:30', e:'20:20', n:'高等数学 II1', p:'6区6001'},
+  {d:4, s:'10:10', e:'11:00', n:'中国近现代史纲要', p:'7区7204'},
+  {d:5, s:'10:10', e:'11:00', n:'大学英语 III', p:'6区6102'},
+  {d:5, s:'13:30', e:'15:20', n:'水产学专业导论', p:'5区5505'},
+  {d:5, s:'15:30', e:'17:20', n:'军事理论', p:'3区3410'},
+  {d:7, s:'08:00', e:'09:50', n:'军事理论', p:'3区3410'},
+  {d:7, s:'10:10', e:'12:00', n:'普通动物学实验', p:'水产馆210'}
+];
+
+var NAME = {math:'高等数学',chem:'无机化学',zoo:'普通动物学',eng:'大学英语',hist:'近现代史',mil:'军事理论'};
+var COLOR= {math:'#4d9fff',chem:'#ffb454',zoo:'#3ddc97',eng:'#c792ea',hist:'#ff8a80',mil:'#7fd1ff'};
+
+/* ---------------- 状态 ---------------- */
+var KEY='fdj_plan_v1';
+var S=load();
+
+function load(){
+  try{var o=JSON.parse(localStorage.getItem(KEY));if(o&&o.done)return o;}catch(e){}
+  return {done:{},set:{wake:'07:30',sleep:'02:00',cap:240,lock:'19:00-22:00'},streak:0,last:'',best:0};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+function doneList(id){return S.done[id]||(S.done[id]=[]);}
+
+/* ---------------- 日期工具 ---------------- */
+function today0(){var d=new Date();d.setHours(0,0,0,0);return d;}
+function parseDate(s){var a=s.split('-');return new Date(+a[0],+a[1]-1,+a[2]);}
+function dayDiff(a,b){return Math.round((b-a)/86400000);}
+function ymd(d){var m=('0'+(d.getMonth()+1)).slice(-2),dd=('0'+d.getDate()).slice(-2);return d.getFullYear()+'-'+m+'-'+dd;}
+function wdName(i){return ['周日','周一','周二','周三','周四','周五','周六'][i];}
+function hm(s){var a=s.split(':');return +a[0]*60+ +a[1];}
+
+/* ---------------- 空闲时间 ---------------- */
+function freeWindows(date){
+  var st=hm(S.set.wake), en=hm(S.set.sleep);
+  if(en<=st) en=24*60;
+  var wd=date.getDay();
+  var busy=[];
+  if(date<parseDate('2027-01-11')){
+    for(var i=0;i<TT.length;i++){
+      if(TT[i].d===wd||(wd===0&&TT[i].d===7)){
+        busy.push([hm(TT[i].s),hm(TT[i].e)]);
+      }
+    }
+  }
+  busy.sort(function(a,b){return a[0]-b[0];});
+  var free=[],cur=st;
+  for(var j=0;j<busy.length;j++){
+    if(busy[j][0]>cur) free.push([cur,busy[j][0]]);
+    if(busy[j][1]>cur) cur=busy[j][1];
+  }
+  if(cur<en) free.push([cur,en]);
+  return free.filter(function(w){return w[1]-w[0]>=30;});
+}
+function capacityMin(date){
+  var w=freeWindows(date),t=0;
+  for(var i=0;i<w.length;i++) t+=w[i][1]-w[i][0];
+  return Math.min(Math.round(t*0.55), +S.set.cap||240);
+}
+
+/* ---------------- 任务生成 ---------------- */
+function daysLeft(id){
+  var e=null;
+  for(var i=0;i<EXAMS.length;i++) if(EXAMS[i].id===id) e=EXAMS[i];
+  var d=parseDate(e.date);
+  return Math.max(0,dayDiff(today0(),d));
+}
+function remaining(id){
+  var u=UNITS[id],d=doneList(id),r=[];
+  for(var i=0;i<u.length;i++) if(d.indexOf(i)<0) r.push(i);
+  if(r.length) return r;
+  var r2=[];
+  for(var j=0;j<u.length;j++) if(d.indexOf(1000+j)<0) r2.push(1000+j);
+  return r2;
+}
+function unitName(id,u){ return u>=1000 ? ('二轮 · '+UNITS[id][u-1000]) : UNITS[id][u]; }
+function examOf(id){ for(var i=0;i<EXAMS.length;i++) if(EXAMS[i].id===id) return EXAMS[i]; return null; }
+function score(id){
+  var ex=examOf(id); if(!ex) return -1;
+  if(parseDate(ex.date) < today0()) return -1;
+  var rem=remaining(id).length;
+  if(!rem) return -1;
+  return rem/Math.max(daysLeft(id),1);
+}
+function makePlan(date){
+  var cap=capacityMin(date), n=Math.min(4,Math.max(2,Math.round(cap/45)));
+  var cands=[];
+  for(var id in UNITS){ var sc=score(id); if(sc>0) cands.push({id:id,s:sc}); }
+  if(!cands.length) return [];
+  cands.sort(function(a,b){return b.s-a.s;});
+  var out=[],used={};
+  function take(id){
+    var rem=remaining(id); if(!rem.length) return false;
+    out.push({id:id,unit:rem[0],min:45}); used[id]=1; return true;
+  }
+  var near=cands[0].id;
+  for(var i=1;i<cands.length;i++) if(daysLeft(cands[i].id)<daysLeft(near)) near=cands[i].id;
+  take(near);
+  var last=near;
+  while(out.length<n){
+    var pick=null;
+    for(var m=0;m<cands.length;m++){
+      var c=cands[m];
+      if(used[c.id]||c.id===last) continue;
+      if(remaining(c.id).length){ pick=c.id; break; }
+    }
+    if(!pick) break;
+    take(pick); last=pick;
+  }
+  return out;
+}
+
+/* ---------------- 渲染 ---------------- */
+function renderHead(){
+  var t=today0(), e=EXAMS[0], mind=999;
+  for(var i=0;i<EXAMS.length;i++){
+    var d=dayDiff(t,parseDate(EXAMS[i].date));
+    if(d>=0&&d<mind) mind=d;
+  }
+  document.getElementById('subtitle').textContent =
+    ymd(t)+' '+wdName(t.getDay())+' · 离最近一门考试还有 '+mind+' 天';
+  var box=document.getElementById('exams');
+  var h='';
+  for(var j=0;j<EXAMS.length;j++){
+    var ex=EXAMS[j], dd=dayDiff(t,parseDate(ex.date));
+    var cls = dd<=3?'hot':(dd<=7?'soon':'ok');
+    var txt = dd>0?('D-'+dd):(dd===0?'今天':'已过');
+    h+='<div class="exam"><div><b>'+ex.name+'</b><div class="d">'+ex.date.slice(5)+' '+ex.time+' · '+ex.place+'</div></div>'+
+       '<div class="cd '+cls+'">'+txt+'</div></div>';
+  }
+  box.innerHTML=h;
+}
+
+function renderToday(){
+  var t=today0(), plan=makePlan(t);
+  var total=plan.length, fin=0;
+  var h='';
+  if(!plan.length){
+    h='<div class="muted" style="padding:10px 0">全部任务都完成了。休息，或者自己加练。</div>';
+  }else{
+    for(var i=0;i<plan.length;i++){
+      var p=plan[i], dn=doneList(p.id).indexOf(p.unit)>=0; if(dn) fin++;
+      h+='<div class="task'+(dn?' done':'')+'">'+
+         '<div class="chk'+(dn?' on':'')+'" onclick="toggle(\''+p.id+'\','+p.unit+')">'+(dn?'✓':'')+'</div>'+
+         '<div><div class="t1">'+NAME[p.id]+' · '+unitName(p.id,p.unit)+'</div>'+
+         '<div class="t2">'+p.min+' 分钟 · D-'+daysLeft(p.id)+'</div></div></div>';
+    }
+  }
+  document.getElementById('tasks').innerHTML=h;
+  var pct=total?Math.round(fin/total*100):100;
+  document.getElementById('todayBar').style.width=pct+'%';
+  document.getElementById('todayMeta').textContent=fin+'/'+total+' 完成 · '+pct+'%';
+
+  var allDone=0,allTot=0;
+  for(var id in UNITS){allTot+=UNITS[id].length;allDone+=doneList(id).filter(function(x){return x<1000;}).length;}
+  document.getElementById('stats').innerHTML=
+    '<div class="metric"><div class="n">'+S.streak+'</div><div class="l">连续打卡(天)</div></div>'+
+    '<div class="metric"><div class="n">'+allDone+'</div><div class="l">已完成任务</div></div>'+
+    '<div class="metric"><div class="n">'+Math.round(allDone/allTot*100)+'%</div><div class="l">总进度</div></div>';
+
+  document.getElementById('lockHint').textContent =
+    '设定的锁机时段：'+S.set.lock+'。到点用系统「屏幕时间管理」把游戏和视频锁住，密码别放在自己手里。';
+}
+
+function toggle(id,unit){
+  var d=doneList(id), i=d.indexOf(unit);
+  if(i>=0) d.splice(i,1); else d.push(unit);
+  var t=ymd(today0());
+  if(S.last!==t){ S.last=t; S.streak=(S.streak||0)+1; }
+  save(); renderToday(); renderProg();
+}
+
+function renderPlan(){
+  var t=today0(), tl=document.getElementById('tl'), h='';
+  for(var i=0;i<14;i++){
+    var d=new Date(t.getTime()+i*86400000);
+    var ex='';
+    for(var j=0;j<EXAMS.length;j++) if(EXAMS[j].date===ymd(d)) ex=EXAMS[j].name.slice(0,4);
+    h+='<div class="day'+(i===0?' today':'')+'" onclick="showDay('+i+')">'+
+       '<div class="w">'+wdName(d.getDay()).replace('周','')+'</div>'+
+       '<div class="d">'+d.getDate()+'</div><div class="c">'+(ex||'')+'</div></div>';
+  }
+  tl.innerHTML=h;
+  showDay(0);
+}
+function showDay(i){
+  var t=today0(), d=new Date(t.getTime()+i*86400000);
+  document.getElementById('planTitle').textContent = ymd(d)+' '+wdName(d.getDay())+'（预计 '+capacityMin(d)+' 分钟）';
+  var plan=makePlan(d), h='';
+  if(!plan.length) h='<div class="muted">没有待办任务。</div>';
+  for(var k=0;k<plan.length;k++){
+    var p=plan[k];
+    h+='<div class="task"><div class="chk">·</div><div><div class="t1">'+NAME[p.id]+' · '+unitName(p.id,p.unit)+'</div>'+
+       '<div class="t2">'+p.min+' 分钟 · D-'+daysLeft(p.id)+'</div></div></div>';
+  }
+  var fw=freeWindows(d), fh='';
+  for(var m=0;m<fw.length;m++){
+    fh+='<div class="slot"><span class="tm">'+pad(fw[m][0])+'-'+pad(fw[m][1])+'</span><span class="nm">空</span></div>';
+  }
+  document.getElementById('planBody').innerHTML=h+'<div class="row"><span>当天空闲</span><span>'+fw.length+' 段</span></div>'+fh;
+}
+function pad(m){var h=Math.floor(m/60),x=m%60;return ('0'+h).slice(-2)+':'+('0'+x).slice(-2);}
+
+function renderTable(){
+  var h='';
+  for(var wd=1;wd<=7;wd++){
+    var list=[];
+    for(var i=0;i<TT.length;i++) if(TT[i].d===wd) list.push(TT[i]);
+    list.sort(function(a,b){return hm(a.s)-hm(b.s);});
+    h+='<div class="row"><span>'+wdName(wd)+'</span><span>'+list.length+' 节</span></div>';
+    for(var j=0;j<list.length;j++){
+      h+='<div class="slot cls"><span class="tm">'+list[j].s+'-'+list[j].e+'</span><span class="nm">'+list[j].n+
+         (list[j].p?' <span class="pill">'+list[j].p+'</span>':'')+'</span></div>';
+    }
+  }
+  document.getElementById('timetable').innerHTML=h;
+}
+
+function renderProg(){
+  var h='';
+  for(var id in UNITS){
+    var tot=UNITS[id].length, dn=doneList(id).filter(function(x){return x<1000;}).length;
+    h+='<div class="row"><span>'+NAME[id]+'</span><span>'+dn+'/'+tot+'</span></div>'+
+       '<div class="bar"><i style="width:'+(dn/tot*100)+'%;background:'+COLOR[id]+'"></i></div>';
+  }
+  document.getElementById('prog').innerHTML=h;
+}
+
+function tab(v){
+  var secs=['today','plan','table','set'];
+  for(var i=0;i<secs.length;i++){
+    document.getElementById('v-'+secs[i]).classList.toggle('hide',secs[i]!==v);
+  }
+  var bs=document.querySelectorAll('nav button');
+  for(var j=0;j<bs.length;j++) bs[j].classList.toggle('on',bs[j].getAttribute('data-v')===v);
+  if(v==='plan') renderPlan();
+  if(v==='table') renderTable();
+  if(v==='set'){ renderProg(); fillSet(); }
+}
+
+function fillSet(){
+  document.getElementById('setWake').value=S.set.wake;
+  document.getElementById('setSleep').value=S.set.sleep;
+  document.getElementById('setCap').value=S.set.cap;
+  document.getElementById('setLock').value=S.set.lock;
+}
+function saveSet(){
+  S.set.wake=document.getElementById('setWake').value||'07:30';
+  S.set.sleep=document.getElementById('setSleep').value||'02:00';
+  S.set.cap=+document.getElementById('setCap').value||240;
+  S.set.lock=document.getElementById('setLock').value||'19:00-22:00';
+  save(); renderToday(); alert('已保存');
+}
+function exportData(){
+  var s=JSON.stringify(S);
+  try{ navigator.clipboard.writeText(s); alert('已复制到剪贴板'); }
+  catch(e){ prompt('复制下面内容：', s); }
+}
+function importData(){
+  var s=prompt('粘贴之前导出的内容：');
+  if(!s) return;
+  try{var o=JSON.parse(s); if(!o.done) throw 0; S=o; save(); renderToday(); renderProg(); alert('已导入');}
+  catch(e){ alert('格式不对'); }
+}
+function resetAll(){
+  if(!confirm('清空所有进度？不可恢复。')) return;
+  S.done={}; S.streak=0; S.last=''; save(); renderToday(); renderProg();
+}
+
+/* ---------------- 启动 ---------------- */
+(function init(){
+  document.getElementById('subtitle').textContent='加载中…';
+  renderHead(); renderToday(); renderProg(); fillSet();
+  setInterval(renderHead, 60000);
+})();
+</script>
+</body>
+</html>
